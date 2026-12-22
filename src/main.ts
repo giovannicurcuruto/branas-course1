@@ -11,19 +11,20 @@ async function main() {
     app.post("/signup", async (req: Request, res: Response) => {
         const accountId = crypto.randomUUID();
         const account = {
-             accountId,
-             name: req.body.name,
-             email: req.body.email,
-             document: req.body.document,
-             password: req.body.password
+            accountId,
+            name: req.body.name,
+            email: req.body.email,
+            document: req.body.document,
+            password: req.body.password
         };
 
-        await connection.query("insert into ccca.account (account_id, name, email, document, password) values ($1, $2, $3, $4, $5)", 
+
+        await connection.query("insert into ccca.account (account_id, name, email, document, password) values ($1, $2, $3, $4, $5)",
             [account.accountId, account.name, account.email, account.document, account.password]
         )
 
         res.json({
-            accountId
+            accountId: account.accountId,
         })
 
     });
@@ -31,10 +32,23 @@ async function main() {
     app.get("/accounts/:accountId", async (req: Request, res: Response) => {
         //const account = accounts.find((account: any) => account.accountId === req.params.accountId);
         const [account] = await connection.query("select * from ccca.account where account_id = $1", [req.params.accountId]);
-        res.json(account);
+        if (!account) return res.status(404).json({ message: "Conta não encontrada" });
+        res.json({
+            accountId: account.account_id,
+            name: account.name,
+            email: account.email,
+            document: account.document
+        });
     });
 
     app.listen(3000);
 }
 
+
+function validateName(name: string) {
+    if (!name || !name.trim().includes(" ")) return false;   
+    if (name.trim().length < 3) return false;
+
+    return true;
+}
 main();
